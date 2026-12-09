@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f3efe5"><meta name="description" content="토큰마다 앞 토큰들을 참고할 비율을 정해 섞는다. 이 일을 레이어마다 되풀이하면 마지막 토큰 자리의 벡터에 지금까지의 문맥이 담긴다."><title>앞 문맥을 섞는 법 | 권병준 Notes</title><meta property="og:type" content="article"><meta property="og:site_name" content="권병준 Notes"><meta property="og:title" content="앞 문맥을 섞는 법"><meta property="og:description" content="토큰마다 앞 토큰들을 참고할 비율을 정해 섞는다. 이 일을 레이어마다 되풀이하면 마지막 토큰 자리의 벡터에 지금까지의 문맥이 담긴다."><meta property="og:locale" content="ko_KR"><meta property="og:url" content="https://finalsoul1.github.io/notes/llm-inference/03-mixing-context/"><meta name="twitter:card" content="summary"><link rel="icon" href="/notes/favicon.svg?v=2" type="image/svg+xml"><script>
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f3efe5"><meta name="description" content="토큰마다 앞 토큰들의 벡터를 각각 얼마나 넣을지 비율을 정해 섞는다. 이 일을 레이어마다 되풀이하면 마지막 위치의 벡터에 지금까지의 문맥이 담긴다."><title>앞 문맥을 섞는 법 | 권병준 Notes</title><meta property="og:type" content="article"><meta property="og:site_name" content="권병준 Notes"><meta property="og:title" content="앞 문맥을 섞는 법"><meta property="og:description" content="토큰마다 앞 토큰들의 벡터를 각각 얼마나 넣을지 비율을 정해 섞는다. 이 일을 레이어마다 되풀이하면 마지막 위치의 벡터에 지금까지의 문맥이 담긴다."><meta property="og:locale" content="ko_KR"><meta property="og:url" content="https://finalsoul1.github.io/notes/llm-inference/03-mixing-context/"><meta name="twitter:card" content="summary"><link rel="icon" href="/notes/favicon.svg?v=2" type="image/svg+xml"><script>
           {
             const trackParams = new URLSearchParams(location.search);
             if (trackParams.get('notrack') === 'always') localStorage.setItem('umami.disabled', '1');
@@ -22,7 +22,7 @@
 <h2 id="지난-편">지난 편</h2>
 <p><a href="/notes/llm-inference/02-text-to-numbers/">2편</a>에서 토큰 ID마다 <a href="/notes/llm-inference/02-text-to-numbers/">임베딩</a> 표에서 벡터 하나를 꺼내는 것을 봤다.</p>
 <h2 id="한-줄-결론">한 줄 결론</h2>
-<p>토큰마다 앞 토큰들을 참고할 비율을 정해 섞는다. 이 일을 레이어마다 되풀이하면 마지막 토큰 자리의 벡터에 지금까지의 문맥이 담긴다.</p>
+<p>토큰마다 앞 토큰들의 벡터를 각각 얼마나 넣을지 비율을 정해 섞는다. 이 일을 레이어마다 되풀이하면 마지막 위치의 벡터에 지금까지의 문맥이 담긴다.</p>
 <h2 id="쉽게-보기">쉽게 보기</h2>
 <p>임베딩 표에서 꺼낸 벡터는 토큰 ID만으로 정해진다. 앞에 무슨 말이 왔든 같은 토큰이면 벡터도 같다. 그런데 말의 뜻은 앞 문맥에 따라 달라진다.</p>
 <pre><code class="language-text">민수는 사과를 샀다. 그는 그것을 먹었다.
@@ -89,7 +89,7 @@ for (let j = 0; j &#x3C;= i; j++) {
 }
 </code></pre>
 <p>실제 모델은 Q, K, V를 여러 묶음으로 나눠 이 계산을 동시에 여러 번 한다. 이 묶음 하나를 헤드라고 한다(같은 논문 3.2.2절의 Multi-Head Attention). K와 V 헤드를 Q 헤드보다 적게 두고 여러 Q 헤드가 나눠 쓰는 모델도 있다. Qwen2.5-7B는 Q 헤드가 28개, K와 V 헤드가 4개다(<a href="https://huggingface.co/Qwen/Qwen2.5-7B/blob/main/config.json">config.json</a>의 <code>num_attention_heads</code>, <code>num_key_value_heads</code>).</p>
-<p>위치 j의 K와 V는 위치 0~j의 토큰만으로 정해지므로 뒤에 토큰이 붙어도 바뀌지 않는다. 5편에서 다룰 재사용은 이 K와 V를 저장해 두는 방식이다.</p>
+<p>위치 j의 K와 V는 위치 0~j의 토큰만으로 정해지므로 뒤에 토큰이 붙어도 바뀌지 않는다. 5편에서 다룰 재사용은 이 K와 V를 저장해 두었다가 다시 쓰는 방식이다.</p>
 <p><strong>causal mask와 padding mask: 섞지 않을 위치를 지운다.</strong></p>
 <p>두 마스크 모두 softmax 직전에 특정 점수를 음의 무한대(구현에 따라서는 아주 작은 값)로 바꿔 그 위치의 비율을 0으로 만든다. 다른 점은 지우는 기준이다.</p>
 <ul>

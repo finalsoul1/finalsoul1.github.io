@@ -23,7 +23,6 @@
 <p><a href="/notes/llm-inference/01-big-picture/">1편</a>에서 LLM은 다음 <a href="/notes/llm-inference/01-big-picture/">토큰</a> 하나를 고르는 일을 끝 신호가 나올 때까지 반복한다는 것을 봤다.</p>
 <h2 id="한-줄-결론">한 줄 결론</h2>
 <p>문장은 토큰으로 쪼개지고, 토큰마다 번호가 붙고, 각 번호는 정해진 숫자 목록(벡터)으로 바뀐다.</p>
-<p>이 숫자 목록은 1편에서 숫자 묶음이라고 부른 것과 같다.</p>
 <h2 id="쉽게-보기">쉽게 보기</h2>
 <p>앱 서버는 시스템 지침, 이전 대화, 이번 질문을 요청 하나에 묶어 보낸다. Claude Messages API에서는 시스템 지침이 <code>system</code>에, 대화가 <code>messages</code>에 들어간다. 아래 요청은 이전 대화 없이 질문 하나만 보낸다.</p>
 <pre><code class="language-json">{
@@ -49,7 +48,7 @@
 <p><strong>1. 텍스트 하나로 잇기.</strong> 모델은 JSON 필드를 따로 받지 않고, 토큰이 한 줄로 늘어선 입력 하나만 받는다. 그래서 텍스트로 이을 때 <code>&#x3C;system></code>, <code>&#x3C;user></code> 같은 역할 표시 토큰을 끼워 넣어 누가 한 말인지 나타낸다. 맨 끝의 <code>&#x3C;assistant></code>는 여기서부터 답이 시작된다는 뜻이고, 모델은 이 뒤에 올 토큰을 고른다. 위 형식은 공개 모델(open-weight)에서 흔히 쓰는 모양을 본뜬 것이다. Claude의 실제 형식은 공개되어 있지 않다. 표시 토큰의 이름도 모델마다 다르다. 이 글의 <code>&#x3C;system></code>, <code>&#x3C;user></code>, <code>&#x3C;assistant></code>는 설명용으로 지은 이름이다.</p>
 <p><strong>2. 토큰으로 자르기.</strong> 토크나이저는 미리 정해 둔 토큰 목록에 있는 조각으로 텍스트를 자른다. 자주 나오는 조각은 길어도 한 토큰이 되고, 드문 조각은 글자 하나나 그보다 작은 단위로 잘린다. 예를 들어 뒤에 나오는 표에서 <code>토마토는</code>은 한 토큰이고 <code>짧게</code>는 두 토큰이다.</p>
 <p><strong>3. 토큰 ID로 바꾸기.</strong> 토큰 목록의 항목마다 고유 번호인 토큰 ID가 있다. 같은 토큰은 어느 요청에서든 같은 번호가 된다. 모델이 실제로 받는 입력은 이 번호의 나열이다.</p>
-<p>아래는 이 연재가 끝까지 쓰는 예시 토큰 표다. 토큰 경계와 ID는 모두 가상 값이고, 띄어쓰기는 표에서 생략했다.</p>
+<p>아래는 이 연재가 끝까지 쓰는 예시 토큰 표다. 토큰을 나눈 위치와 ID는 모두 가상 값이고, 띄어쓰기는 표에서 생략했다.</p>
 
 
 
@@ -191,7 +190,7 @@
 
 <table><thead><tr><th>위치</th><th>토큰</th><th>토큰 ID</th></tr></thead><tbody><tr><td>16</td><td><code>네</code></td><td>4512</td></tr><tr><td>17</td><td><code>,</code></td><td>27</td></tr><tr><td>18</td><td><code>과일입니다.</code></td><td>9311</td></tr><tr><td>19</td><td><code>&#x3C;EOS></code></td><td>4</td></tr></tbody></table>
 <p><code>&#x3C;EOS></code>가 1편의 끝 신호다. 이 토큰이 나오면 반복이 멈추므로 <code>&#x3C;EOS></code>는 다시 입력에 붙지 않는다.</p>
-<p><strong>4. 숫자 목록 꺼내기.</strong> 토큰 ID는 번호일 뿐이라서 7342와 7343이 뜻도 가깝다는 보장이 없다. 그래서 모델에는 토큰 ID마다 숫자 목록 하나를 저장한 표가 있고, 계산은 번호 대신 이 숫자 목록으로 한다. 이 표가 임베딩이다. <code>토마토는</code>이 들어오면 7342번 줄을 그대로 꺼낸다.</p>
+<p><strong>4. 숫자 목록 꺼내기.</strong> 토큰 ID는 번호일 뿐이라서 7342와 7343이 뜻도 가깝다는 보장이 없다. 그래서 모델에는 토큰 ID마다 숫자 목록 하나를 저장한 표가 있고, 계산은 번호 대신 이 숫자 목록으로 한다. 이 표가 임베딩이다. <code>토마토는</code>이 들어오면 이 표의 7342번 행을 그대로 꺼낸다.</p>
 <pre><code class="language-text">7342 -> [0.12, -0.53, 0.88, ..., 0.07]   (가상 값)
 </code></pre>
 <p>표의 숫자는 학습하면서 정해지고, 비슷한 문맥에 자주 쓰이는 토큰끼리는 숫자 목록도 대체로 비슷해진다. 목록 길이는 모델마다 고정돼 있다. 공개 모델 Qwen2.5-7B는 토큰 하나를 숫자 3,584개로 나타낸다(<a href="https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/main/config.json">config.json</a>의 <code>hidden_size</code>). 이 길이라면 예시의 16개 토큰은 숫자 3,584개짜리 목록 16개가 된다.</p>

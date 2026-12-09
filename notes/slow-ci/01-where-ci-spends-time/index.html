@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f3efe5"><meta name="description" content="핫픽스가 급한데 MR CI가 느렸다. 구간별로 시간을 재 보니 빌드 잡 하나가 실제로 빌드하는 시간은 2분 남짓이었고, 그 앞에서 러너를 받기까지 1.5~4분을 기다렸다. 체감만으로는 &quot;느리다&quot;까지만 말할 수 있고, 어디를 고칠지는 시간을 구간별로 나눠 봐야 정해진다."><title>느린 CI, 잡마다 러너 대기에 1분 넘게 쓰고 있었다 | 권병준 Notes</title><meta property="og:type" content="article"><meta property="og:site_name" content="권병준 Notes"><meta property="og:title" content="느린 CI, 잡마다 러너 대기에 1분 넘게 쓰고 있었다"><meta property="og:description" content="핫픽스가 급한데 MR CI가 느렸다. 구간별로 시간을 재 보니 빌드 잡 하나가 실제로 빌드하는 시간은 2분 남짓이었고, 그 앞에서 러너를 받기까지 1.5~4분을 기다렸다. 체감만으로는 &quot;느리다&quot;까지만 말할 수 있고, 어디를 고칠지는 시간을 구간별로 나눠 봐야 정해진다."><meta property="og:locale" content="ko_KR"><meta property="og:url" content="https://finalsoul1.github.io/notes/slow-ci/01-where-ci-spends-time/"><meta name="twitter:card" content="summary"><link rel="icon" href="/notes/favicon.svg?v=2" type="image/svg+xml"><script>
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f3efe5"><meta name="description" content="핫픽스가 급한데 MR CI가 느렸다. 구간별로 시간을 재 보니 빌드 잡 하나가 실제로 빌드하는 시간은 2분 남짓이었고, 그 전에 러너가 준비되기까지 1.5~4분을 기다렸다. 체감만으로는 &quot;느리다&quot;까지만 말할 수 있고, 어디를 고칠지는 시간을 구간별로 나눠 봐야 정해진다."><title>느린 CI, 잡마다 러너 대기에 1분 넘게 쓰고 있었다 | 권병준 Notes</title><meta property="og:type" content="article"><meta property="og:site_name" content="권병준 Notes"><meta property="og:title" content="느린 CI, 잡마다 러너 대기에 1분 넘게 쓰고 있었다"><meta property="og:description" content="핫픽스가 급한데 MR CI가 느렸다. 구간별로 시간을 재 보니 빌드 잡 하나가 실제로 빌드하는 시간은 2분 남짓이었고, 그 전에 러너가 준비되기까지 1.5~4분을 기다렸다. 체감만으로는 &quot;느리다&quot;까지만 말할 수 있고, 어디를 고칠지는 시간을 구간별로 나눠 봐야 정해진다."><meta property="og:locale" content="ko_KR"><meta property="og:url" content="https://finalsoul1.github.io/notes/slow-ci/01-where-ci-spends-time/"><meta name="twitter:card" content="summary"><link rel="icon" href="/notes/favicon.svg?v=2" type="image/svg+xml"><script>
           {
             const trackParams = new URLSearchParams(location.search);
             if (trackParams.get('notrack') === 'always') localStorage.setItem('umami.disabled', '1');
@@ -18,13 +18,13 @@
             if (!inapp && (/; wv\)/.test(ua) || (/iPhone|iPad/.test(ua) && !/Safari\//.test(ua)))) inapp = 'webview-other';
             if (inapp && window.umami) umami.identify({ inapp });
           }
-        </script><script defer src="https://cloud.umami.is/script.js" data-website-id="d5b0d909-ad05-43a6-aea8-11343f3ec261" data-before-send="umamiBeforeSend" onload="umamiIdentifyInApp()" data-performance="true" data-domains="albangk.com"></script><link rel="stylesheet" href="/notes/_astro/NotesLayout.CppGz-JJ.css"></head><body class="resume-page"><a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="site-header"><a class="brand" href="/" aria-label="권병준 이력서로 이동"><span class="brand-mark">FE</span><span>권병준 <small>FRONTEND DEVELOPER</small></span></a><div class="resume-actions"><a href="/" data-umami-event="notes-to-profile">이력서 <span aria-hidden="true">&nearr;</span></a><a class="resume-notes" href="/notes/">Notes</a><button type="button" data-search-open hidden data-umami-event="notes-search-open">검색</button></div></header><main id="main" class="resume-shell"><nav class="resume-toc" aria-label="글 목차"><span class="eyebrow">느린 CI의 병목을 추적하다 / 01-02</span><div><a href="#한-줄-결론">한 줄 결론</a><a href="#쉽게-보기">쉽게 보기</a><a href="#파이프라인은-둘로-나뉜다">파이프라인은 둘로 나뉜다</a><a href="#빌드-잡의-시간을-나눠-보면">빌드 잡의 시간을 나눠 보면</a><a href="#새-용어">새 용어</a><a href="#다음-편">다음 편</a></div></nav><article class="resume-document"><div class="resume-intro"><span class="eyebrow">NOTES / 01 / 2026.11.12</span><h1 class="note-title" data-pagefind-meta="title[data-title]" data-title="느린 CI, 잡마다 러너 대기에 1분 넘게 쓰고 있었다">느린 CI, 잡마다 러너 대기에 1분 넘게 쓰고 있었다<span>.</span></h1></div><script>document.documentElement.classList.add('diagrams-pending');</script><div class="note-body" data-pagefind-body>
+        </script><script defer src="https://cloud.umami.is/script.js" data-website-id="d5b0d909-ad05-43a6-aea8-11343f3ec261" data-before-send="umamiBeforeSend" onload="umamiIdentifyInApp()" data-performance="true" data-domains="albangk.com"></script><link rel="stylesheet" href="/notes/_astro/NotesLayout.CppGz-JJ.css"></head><body class="resume-page"><a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="site-header"><a class="brand" href="/" aria-label="권병준 이력서로 이동"><span class="brand-mark">FE</span><span>권병준 <small>FRONTEND DEVELOPER</small></span></a><div class="resume-actions"><a href="/" data-umami-event="notes-to-profile">이력서 <span aria-hidden="true">&nearr;</span></a><a class="resume-notes" href="/notes/">Notes</a><button type="button" data-search-open hidden data-umami-event="notes-search-open">검색</button></div></header><main id="main" class="resume-shell"><nav class="resume-toc" aria-label="글 목차"><span class="eyebrow">느린 CI의 병목을 추적하다 / 01-02</span><div><a href="#한-줄-결론">한 줄 결론</a><a href="#쉽게-보기">쉽게 보기</a><a href="#부모-파이프라인과-자식-파이프라인">부모 파이프라인과 자식 파이프라인</a><a href="#빌드-잡의-구간별-시간">빌드 잡의 구간별 시간</a><a href="#새-용어">새 용어</a><a href="#다음-편">다음 편</a></div></nav><article class="resume-document"><div class="resume-intro"><span class="eyebrow">NOTES / 01 / 2026.11.12</span><h1 class="note-title" data-pagefind-meta="title[data-title]" data-title="느린 CI, 잡마다 러너 대기에 1분 넘게 쓰고 있었다">느린 CI, 잡마다 러너 대기에 1분 넘게 쓰고 있었다<span>.</span></h1></div><script>document.documentElement.classList.add('diagrams-pending');</script><div class="note-body" data-pagefind-body>
 <h2 id="한-줄-결론">한 줄 결론</h2>
-<p>핫픽스가 급한데 MR CI가 느렸다. 구간별로 시간을 재 보니 빌드 잡 하나가 실제로 빌드하는 시간은 2분 남짓이었고, 그 앞에서 러너를 받기까지 1.5~4분을 기다렸다. 체감만으로는 “느리다”까지만 말할 수 있고, 어디를 고칠지는 시간을 구간별로 나눠 봐야 정해진다.</p>
+<p>핫픽스가 급한데 MR CI가 느렸다. 구간별로 시간을 재 보니 빌드 잡 하나가 실제로 빌드하는 시간은 2분 남짓이었고, 그 전에 러너가 준비되기까지 1.5~4분을 기다렸다. 체감만으로는 “느리다”까지만 말할 수 있고, 어디를 고칠지는 시간을 구간별로 나눠 봐야 정해진다.</p>
 <h2 id="쉽게-보기">쉽게 보기</h2>
-<p>MR을 하나 올리면 CI가 통과할 때까지 중앙값 8.5분이 걸렸다. 평소에는 견딜 만했지만, 운영 버그를 막는 핫픽스처럼 급할 때는 이 8.5분이 길다. 파이프라인이 성공해야 머지할 수 있으므로, CI가 느린 만큼 배포도 늦어진다.</p>
-<p>식당에 비유하면 음식이 늦게 나올 때 요리사가 느린지, 주문이 주방에 늦게 전달되는지를 먼저 나눠 봐야 하는 것과 같다. 그래서 최근 2주 동안의 MR 파이프라인을 구간별로 나눠 봤다.</p>
-<h2 id="파이프라인은-둘로-나뉜다">파이프라인은 둘로 나뉜다</h2>
+<p>MR을 하나 올리면 CI가 통과할 때까지 중앙값 8.5분이 걸렸다. 평소에는 견딜 만했지만, 운영 버그를 고치는 핫픽스처럼 급할 때는 이 8.5분이 길다. 파이프라인이 성공해야 머지할 수 있으므로, CI가 느린 만큼 배포도 늦어진다.</p>
+<p>CI가 느릴 때는 잡 자체가 느린지, 잡이 시작되기 전에 기다리는 시간이 긴지를 먼저 나눠 봐야 한다. 그래서 최근 2주 동안의 MR 파이프라인을 구간별로 나눠 봤다.</p>
+<h2 id="부모-파이프라인과-자식-파이프라인">부모 파이프라인과 자식 파이프라인</h2>
 <p>우리 저장소의 CI는 부모 파이프라인이 자식 파이프라인(실제 빌드)을 실행하는 구조다. 자식 파이프라인이 끝나면 semgrep 보안 스캔이 이어서 돌고, 둘 다 끝나야 부모 파이프라인이 성공한다.</p>
 <pre class="mermaid-source">flowchart TB
   mr["MR push"] --> parent["부모 파이프라인"]
@@ -32,7 +32,7 @@
   cb --> sg["semgrep 보안 스캔"]
   sg --> done["완료"]</pre>
 <p>전체 8.5분 가운데 자식 파이프라인이 약 70%를 차지했다. 빌드 잡들이 시간을 가장 많이 쓴다는 뜻이므로, 자식 파이프라인 안을 다시 나눠 봤다.</p>
-<h2 id="빌드-잡의-시간을-나눠-보면">빌드 잡의 시간을 나눠 보면</h2>
+<h2 id="빌드-잡의-구간별-시간">빌드 잡의 구간별 시간</h2>
 <p>이 CI는 AWS CodeBuild를 러너로 쓴다. 잡마다 러너를 새로 띄우는 on-demand 방식이라, 잡이 실행되기 전에 준비 단계가 붙는다.</p>
 <p>잡 하나의 시간은 다음과 같이 나뉜다. 아래 표에서 앞의 세 구간이 대기 구간이다.</p>
 
@@ -66,7 +66,7 @@
 
 
 <table><thead><tr><th>구간</th><th>시간</th><th>하는 일</th></tr></thead><tbody><tr><td>QUEUED</td><td>대부분 0초, 빌드의 34%에서 최대 약 140초</td><td>러너 용량이 부족할 때 순서를 기다린다</td></tr><tr><td>PROVISIONING</td><td>중앙값 30초</td><td>빌드 컨테이너를 띄운다</td></tr><tr><td>DOWNLOAD_SOURCE</td><td>중앙값 54초</td><td>소스를 받는 단계(아래에서 설명)</td></tr><tr><td>BUILD</td><td>중앙값 약 125초(p90 약 189초)</td><td>실제 빌드 잡을 실행한다</td></tr></tbody></table>
-<p>대기 세 구간을 더하면 잡마다 1.5~4분이고, 실제 빌드는 2분 남짓이다. 대기가 항상 빌드보다 긴 것은 아니다. QUEUED가 붙는 시간대에 대기가 길어진다. 그래도 잡마다 최소 1분 넘게 준비 단계에 쓰고 있었다.</p>
+<p>대기 세 구간을 더하면 잡마다 1.5~4분이고, 실제 빌드는 2분 남짓이다. 대기가 항상 빌드보다 긴 것은 아니다. QUEUED가 생기는 시간대에 전체 대기가 길어진다. 그래도 잡마다 최소 1분 넘게 준비 단계에 쓰고 있었다.</p>
 <p>준비 단계 가운데 설명되지 않는 값이 <code>DOWNLOAD_SOURCE</code> 54초였다. 이름대로라면 소스를 내려받는 단계인데, 이 러너는 소스를 받지 않도록 설정돼 있다(<code>NO_SOURCE</code>). 받을 소스가 없는데 54초가 걸린다면 그 안에서 다른 작업이 돌고 있다는 뜻이다.</p>
 <h2 id="새-용어">새 용어</h2>
 <ul>

@@ -20,7 +20,7 @@
           }
         </script><script defer src="https://cloud.umami.is/script.js" data-website-id="d5b0d909-ad05-43a6-aea8-11343f3ec261" data-before-send="umamiBeforeSend" onload="umamiIdentifyInApp()" data-performance="true" data-domains="albangk.com"></script><link rel="stylesheet" href="/notes/_astro/NotesLayout.CppGz-JJ.css"></head><body class="resume-page"><a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="site-header"><a class="brand" href="/" aria-label="권병준 이력서로 이동"><span class="brand-mark">FE</span><span>권병준 <small>FRONTEND DEVELOPER</small></span></a><div class="resume-actions"><a href="/" data-umami-event="notes-to-profile">이력서 <span aria-hidden="true">&nearr;</span></a><a class="resume-notes" href="/notes/">Notes</a><button type="button" data-search-open hidden data-umami-event="notes-search-open">검색</button></div></header><main id="main" class="resume-shell"><nav class="resume-toc" aria-label="글 목차"><span class="eyebrow">LLM에 보낸 질문이 답이 되기까지 / 05-07</span><div><a href="#지난-편">지난 편</a><a href="#한-줄-결론">한 줄 결론</a><a href="#쉽게-보기">쉽게 보기</a><a href="#새-용어">새 용어</a><a href="#deeper">더 깊이</a></div></nav><article class="resume-document"><div class="resume-intro"><span class="eyebrow">NOTES / 05 / 2026.10.20</span><h1 class="note-title" data-pagefind-meta="title[data-title]" data-title="한 번 한 계산은 다시 하지 않기">한 번 한 계산은 다시 하지 않기<span>.</span></h1></div><div class="note-body" data-pagefind-body>
 <h2 id="지난-편">지난 편</h2>
-<p><a href="/notes/llm-inference/04-picking-next-token/">4편</a>에서 마지막 벡터로 어휘 전체의 <a href="/notes/llm-inference/04-picking-next-token/">로짓</a>을 내고, 그 점수를 확률로 바꿔 다음 토큰 하나를 뽑는 것을 봤다.</p>
+<p><a href="/notes/llm-inference/04-picking-next-token/">4편</a>에서 마지막 위치의 벡터로 어휘 전체의 <a href="/notes/llm-inference/04-picking-next-token/">로짓</a>을 내고, 그 점수를 확률로 바꿔 다음 토큰 하나를 뽑는 것을 봤다.</p>
 <h2 id="한-줄-결론">한 줄 결론</h2>
 <p>처음 한 번은 입력 전체를 계산하고(prefill), 그 뒤로는 새 토큰 하나만 계산한다(decode). 앞 토큰의 계산 결과는 KV 캐시에 저장해 재사용한다.</p>
 <h2 id="쉽게-보기">쉽게 보기</h2>
@@ -62,10 +62,10 @@
 
 
 
-<table><thead><tr><th>단계</th><th>이번에 계산하는 위치</th><th>고른 토큰</th><th>계산 뒤 캐시 토큰 수</th></tr></thead><tbody><tr><td>prefill</td><td>0~15 (입력 16개 전부)</td><td><code>네</code></td><td>16</td></tr><tr><td>decode 1</td><td>16 <code>네</code></td><td><code>,</code></td><td>17</td></tr><tr><td>decode 2</td><td>17 <code>,</code></td><td><code>과일입니다.</code></td><td>18</td></tr><tr><td>decode 3</td><td>18 <code>과일입니다.</code></td><td><code>&#x3C;EOS></code></td><td>19</td></tr></tbody></table>
+<table><thead><tr><th>단계</th><th>이번에 계산하는 위치</th><th>고른 토큰</th><th>계산 뒤 캐시에 든 토큰 수</th></tr></thead><tbody><tr><td>prefill</td><td>0~15 (입력 16개 전부)</td><td><code>네</code></td><td>16</td></tr><tr><td>decode 1</td><td>16 <code>네</code></td><td><code>,</code></td><td>17</td></tr><tr><td>decode 2</td><td>17 <code>,</code></td><td><code>과일입니다.</code></td><td>18</td></tr><tr><td>decode 3</td><td>18 <code>과일입니다.</code></td><td><code>&#x3C;EOS></code></td><td>19</td></tr></tbody></table>
 <p><strong>prefill.</strong> 요청이 들어오면 입력 16개를 한꺼번에 계산한다. 이 16개는 처음부터 다 정해져 있어서 동시에 계산할 수 있다. 한꺼번에 계산해도 위치마다 자기 앞만 섞는 것은 3편에서 본 그대로다. 이때 레이어마다 위치 0~15의 값을 KV 캐시에 넣고, 위치 15의 마지막 벡터로 <code>네</code>를 고른다.</p>
 <p><strong>decode.</strong> 그다음부터는 방금 고른 토큰 하나만 넣어 계산한다. 위치 16의 <code>네</code>는 레이어마다 위치 0~16을 섞는데, 0~15의 값은 캐시에서 꺼내 쓰고 자기 값만 새로 만들어 캐시에 추가한다. 그래서 decode를 한 번 할 때마다 캐시가 한 토큰씩 늘어난다. <code>&#x3C;EOS></code>를 고르면 반복이 멈추고, <a href="/notes/llm-inference/02-text-to-numbers/">2편</a>에서 본 것처럼 <code>&#x3C;EOS></code>는 입력에 다시 붙지 않으므로 캐시는 19개에서 끝난다.</p>
-<p>이 구조를 알면 API를 쓰면서 보던 현상이 설명된다.</p>
+<p>이 구조로 API를 쓰면서 보던 현상을 설명할 수 있다.</p>
 <ul>
 <li>입력이 길면 첫 토큰이 늦게 나오는 편이다. 첫 토큰을 고르려면 prefill이 끝나야 하고, prefill은 입력 전체를 계산하기 때문이다. 스트리밍을 켜도 이 대기 시간은 줄지 않는다.</li>
 <li>첫 토큰 뒤로는 decode가 토큰을 하나씩 내놓는다. 출력이 길수록 decode를 더 많이 해서 끝나는 시점이 늦어진다. 1편에서 답이 길수록 늦게 끝난다고 한 이유가 이것이다.</li>
@@ -93,7 +93,7 @@ kCache.push(toK(x));
 vCache.push(toV(x));
 const out = attention(q, kCache, vCache);
 </code></pre>
-<p><strong>메모리 계산: 토큰 하나가 캐시에서 차지하는 크기.</strong></p>
+<p><strong>KV 캐시의 메모리 크기.</strong></p>
 <p>토큰 하나가 KV 캐시에서 차지하는 크기는 이렇게 계산한다.</p>
 <pre><code class="language-text">2(K와 V) x 레이어 수 x KV 헤드 수 x 헤드 차원 x 2바이트
 </code></pre>
