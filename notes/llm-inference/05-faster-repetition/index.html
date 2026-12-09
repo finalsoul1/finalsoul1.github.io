@@ -93,7 +93,7 @@ kCache.push(toK(x));
 vCache.push(toV(x));
 const out = attention(q, kCache, vCache);
 </code></pre>
-<p><strong>메모리 계산: 토큰 하나가 캐시에 남기는 크기.</strong></p>
+<p><strong>메모리 계산: 토큰 하나가 캐시에서 차지하는 크기.</strong></p>
 <p>토큰 하나가 KV 캐시에서 차지하는 크기는 이렇게 계산한다.</p>
 <pre><code class="language-text">2(K와 V) x 레이어 수 x KV 헤드 수 x 헤드 차원 x 2바이트
 </code></pre>

@@ -20,7 +20,7 @@
           }
         </script><script defer src="https://cloud.umami.is/script.js" data-website-id="d5b0d909-ad05-43a6-aea8-11343f3ec261" data-before-send="umamiBeforeSend" onload="umamiIdentifyInApp()" data-performance="true" data-domains="albangk.com"></script><link rel="stylesheet" href="/notes/_astro/NotesLayout.CppGz-JJ.css"></head><body class="resume-page"><a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="site-header"><a class="brand" href="/" aria-label="권병준 이력서로 이동"><span class="brand-mark">FE</span><span>권병준 <small>FRONTEND DEVELOPER</small></span></a><div class="resume-actions"><a href="/" data-umami-event="notes-to-profile">이력서 <span aria-hidden="true">&nearr;</span></a><a class="resume-notes" href="/notes/">Notes</a><button type="button" data-search-open hidden data-umami-event="notes-search-open">검색</button></div></header><main id="main" class="resume-shell"><nav class="resume-toc" aria-label="글 목차"><span class="eyebrow">Paseo로 보는 에이전트 오케스트레이터 / 02-08</span><div><a href="#지난-편">지난 편</a><a href="#한-줄-결론">한 줄 결론</a><a href="#쉽게-보기">쉽게 보기</a><a href="#왜-워크스페이스라는-단위가-필요한가">왜 워크스페이스라는 단위가 필요한가</a><a href="#프로젝트-워크스페이스-에이전트-세션">프로젝트, 워크스페이스, 에이전트 세션</a><a href="#worktree는-어디에-생기나">worktree는 어디에 생기나</a><a href="#이름은-나중에-짓는다">이름은 나중에 짓는다</a><a href="#paseojson-만들-때와-지울-때-할-일">paseo.json: 만들 때와 지울 때 할 일</a><a href="#보관해도-기록과-브랜치는-남는다">보관해도 기록과 브랜치는 남는다</a><a href="#새-용어">새 용어</a><a href="#deeper">더 깊이</a><a href="#다음-편">다음 편</a></div></nav><article class="resume-document"><div class="resume-intro"><span class="eyebrow">NOTES / 02 / 2026.10.29</span><h1 class="note-title" data-pagefind-meta="title[data-title]" data-title="워크스페이스">워크스페이스<span>.</span></h1></div><script>document.documentElement.classList.add('diagrams-pending');</script><div class="note-body" data-pagefind-body>
 <h2 id="지난-편">지난 편</h2>
-<p><a href="/notes/agent-orchestrator/01-one-daemon-many-clients/">1편</a>에서 daemon 하나가 에이전트, 터미널, 워크스페이스를 모두 맡고 앱과 CLI는 WebSocket으로 붙는 클라이언트라는 것을 봤다.</p>
+<p><a href="/notes/agent-orchestrator/01-one-daemon-many-clients/">1편</a>에서 daemon 하나가 에이전트, 터미널, 워크스페이스를 모두 맡고 앱과 CLI는 WebSocket으로 연결하는 클라이언트라는 것을 봤다.</p>
 <h2 id="한-줄-결론">한 줄 결론</h2>
 <p>워크스페이스는 daemon 하나가 관리하는 작업 디렉터리(<code>cwd</code>) 하나에 id를 붙인 단위이고, 에이전트 세션은 모두 어떤 워크스페이스에 속한다. 다른 작업과 디렉터리를 나눠야 하면 Paseo는 git worktree를 만들고, 이름은 임시로 붙였다가 나중에 다시 짓는다. 다 쓴 워크스페이스는 기록을 지우지 않고 보관 표시만 한 뒤 디렉터리만 정리한다.</p>
 <h2 id="쉽게-보기">쉽게 보기</h2>
@@ -47,7 +47,7 @@
 <li>daemon이 <code>tidy-fox</code> 같은 임의 이름으로 worktree 디렉터리와 같은 이름의 브랜치를 만든다. 만들기 요청은 여기서 끝난다.</li>
 <li>그 뒤 백그라운드에서 두 작업이 실행된다. 하나는 <code>paseo.json</code>에 적힌 setup 명령(예: <code>npm ci</code>)이고, 다른 하나는 첫 프롬프트로 워크스페이스 제목과 브랜치 이름을 짓는 작은 LLM 호출이다.</li>
 <li>LLM이 <code>fix-login-form-validation</code> 같은 이름을 돌려주면, 브랜치가 아직 <code>tidy-fox</code>일 때만 브랜치 이름을 바꾼다. 디렉터리 이름은 그대로 <code>tidy-fox</code>다.</li>
-<li>작업이 끝나 보관하면 에이전트와 터미널을 정리하고 <code>paseo.json</code>의 teardown을 돌린다. 이 worktree를 쓰는 다른 워크스페이스가 없으면 디렉터리를 지운다. 워크스페이스 기록과 git 브랜치는 남는다.</li>
+<li>작업이 끝나 보관하면 에이전트와 터미널을 정리하고 <code>paseo.json</code>의 teardown을 돌린다. 이 worktree를 쓰는 다른 워크스페이스가 없으면 디렉터리를 지운다. 워크스페이스 기록과 git 브랜치는 지우지 않는다.</li>
 </ol>
 <h2 id="왜-워크스페이스라는-단위가-필요한가">왜 워크스페이스라는 단위가 필요한가</h2>
 <p>에이전트 CLI는 실행한 디렉터리에서 파일을 읽고 고친다. 에이전트 하나만 쓸 때는 신경 쓸 일이 없지만, 오케스트레이터가 에이전트 여럿을 동시에 돌리면 세 가지를 관리해야 한다.</p>
@@ -129,7 +129,7 @@
 <li>같은 이름의 브랜치가 이미 있으면 <code>-2</code>부터 <code>-50</code>까지 접미사를 붙여 비어 있는 이름을 찾는다.</li>
 <li><code>git branch -m</code>으로 브랜치 이름만 바꾼다(<a href="https://github.com/getpaseo/paseo/blob/v0.14.0-beta.1/packages/server/src/utils/checkout-git.ts#L1222-L1236">checkout-git.ts</a>). 디렉터리는 옮기지 않는다.</li>
 </ol>
-<p>코드에 이유가 적혀 있지는 않지만, 구조를 보고 추측하면 이렇다. LLM 호출은 몇 초가 걸리고 실패할 수도 있다. 임시 이름으로 먼저 만들면 워크스페이스를 바로 쓸 수 있고, 호출이 실패해도 임시 이름이 남을 뿐이다. 디렉터리를 옮기지 않는 이유도 비슷하게 추측할 수 있다. 그 디렉터리에서 이미 에이전트와 setup이 돌고 있을 수 있어서, 경로가 바뀌면 이들이 일하던 위치가 사라진다.</p>
+<p>코드에 이유가 적혀 있지는 않지만, 구조를 보고 추측하면 이렇다. LLM 호출은 몇 초가 걸리고 실패할 수도 있다. 임시 이름으로 먼저 만들면 워크스페이스를 바로 쓸 수 있고, 호출이 실패해도 브랜치 이름이 임시 이름 그대로일 뿐이다. 디렉터리를 옮기지 않는 이유도 비슷하게 추측할 수 있다. 그 디렉터리에서 이미 에이전트와 setup이 돌고 있을 수 있어서, 경로가 바뀌면 이들이 일하던 위치가 사라진다.</p>
 <h2 id="paseojson-만들-때와-지울-때-할-일">paseo.json: 만들 때와 지울 때 할 일</h2>
 <p>저장소 루트의 <code>paseo.json</code>에는 worktree를 만들고 지울 때 돌릴 명령을 적는다. 스키마의 <code>worktree</code> 항목은 <code>setup</code>, <code>teardown</code>, <code>terminals</code>, <code>servicePorts</code>를 받고, <code>setup</code>과 <code>teardown</code>은 문자열 하나나 문자열 배열이다(<a href="https://github.com/getpaseo/paseo/blob/v0.14.0-beta.1/packages/protocol/src/paseo-config-schema.ts#L36-L97">paseo-config-schema.ts</a>). 브랜치 이름 짓는 지시를 프로젝트별로 바꾸는 <code>metadataGeneration</code>도 같은 파일에 들어간다.</p>
 <pre><code class="language-json">{

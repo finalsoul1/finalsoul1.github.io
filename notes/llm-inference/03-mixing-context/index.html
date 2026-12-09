@@ -88,7 +88,7 @@ for (let j = 0; j &#x3C;= i; j++) {
   out = add(out, scale(v[j], weights[j]));
 }
 </code></pre>
-<p>실제 모델은 Q, K, V를 한 벌만 만들지 않고 여러 묶음으로 나눠 이 계산을 동시에 여러 번 한다. 이 묶음 하나를 헤드라고 한다(같은 논문 3.2.2절의 Multi-Head Attention). K와 V 헤드를 Q 헤드보다 적게 두고 여러 Q 헤드가 나눠 쓰는 모델도 있다. Qwen2.5-7B는 Q 헤드가 28개, K와 V 헤드가 4개다(<a href="https://huggingface.co/Qwen/Qwen2.5-7B/blob/main/config.json">config.json</a>의 <code>num_attention_heads</code>, <code>num_key_value_heads</code>).</p>
+<p>실제 모델은 Q, K, V를 여러 묶음으로 나눠 이 계산을 동시에 여러 번 한다. 이 묶음 하나를 헤드라고 한다(같은 논문 3.2.2절의 Multi-Head Attention). K와 V 헤드를 Q 헤드보다 적게 두고 여러 Q 헤드가 나눠 쓰는 모델도 있다. Qwen2.5-7B는 Q 헤드가 28개, K와 V 헤드가 4개다(<a href="https://huggingface.co/Qwen/Qwen2.5-7B/blob/main/config.json">config.json</a>의 <code>num_attention_heads</code>, <code>num_key_value_heads</code>).</p>
 <p>위치 j의 K와 V는 위치 0~j의 토큰만으로 정해지므로 뒤에 토큰이 붙어도 바뀌지 않는다. 5편에서 다룰 재사용은 이 K와 V를 저장해 두는 방식이다.</p>
 <p><strong>causal mask와 padding mask: 섞지 않을 위치를 지운다.</strong></p>
 <p>두 마스크 모두 softmax 직전에 특정 점수를 음의 무한대(구현에 따라서는 아주 작은 값)로 바꿔 그 위치의 비율을 0으로 만든다. 다른 점은 지우는 기준이다.</p>

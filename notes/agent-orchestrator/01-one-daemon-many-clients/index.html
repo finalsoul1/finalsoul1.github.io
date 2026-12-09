@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f3efe5"><meta name="description" content="Paseo는 내 컴퓨터에서 계속 도는 daemon 하나가 작업을 관리하는 에이전트 오케스트레이터다. Paseo에서는 daemon이 에이전트, 터미널, 워크스페이스를 모두 맡고, 데스크톱 앱, 모바일 앱, CLI는 WebSocket으로 daemon에 붙어 상태를 보여 주고 명령을 전하는 클라이언트다."><title>daemon 하나와 클라이언트 여럿 | 권병준 Notes</title><meta property="og:type" content="article"><meta property="og:site_name" content="권병준 Notes"><meta property="og:title" content="daemon 하나와 클라이언트 여럿"><meta property="og:description" content="Paseo는 내 컴퓨터에서 계속 도는 daemon 하나가 작업을 관리하는 에이전트 오케스트레이터다. Paseo에서는 daemon이 에이전트, 터미널, 워크스페이스를 모두 맡고, 데스크톱 앱, 모바일 앱, CLI는 WebSocket으로 daemon에 붙어 상태를 보여 주고 명령을 전하는 클라이언트다."><meta property="og:locale" content="ko_KR"><meta property="og:url" content="https://finalsoul1.github.io/notes/agent-orchestrator/01-one-daemon-many-clients/"><meta name="twitter:card" content="summary"><link rel="icon" href="/notes/favicon.svg?v=2" type="image/svg+xml"><script>
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f3efe5"><meta name="description" content="Paseo는 내 컴퓨터에서 계속 도는 daemon 하나가 작업을 관리하는 에이전트 오케스트레이터다. Paseo에서는 daemon이 에이전트, 터미널, 워크스페이스를 모두 맡고, 데스크톱 앱, 모바일 앱, CLI는 WebSocket으로 daemon에 연결해 상태를 보여 주고 명령을 전하는 클라이언트다."><title>daemon 하나와 클라이언트 여럿 | 권병준 Notes</title><meta property="og:type" content="article"><meta property="og:site_name" content="권병준 Notes"><meta property="og:title" content="daemon 하나와 클라이언트 여럿"><meta property="og:description" content="Paseo는 내 컴퓨터에서 계속 도는 daemon 하나가 작업을 관리하는 에이전트 오케스트레이터다. Paseo에서는 daemon이 에이전트, 터미널, 워크스페이스를 모두 맡고, 데스크톱 앱, 모바일 앱, CLI는 WebSocket으로 daemon에 연결해 상태를 보여 주고 명령을 전하는 클라이언트다."><meta property="og:locale" content="ko_KR"><meta property="og:url" content="https://finalsoul1.github.io/notes/agent-orchestrator/01-one-daemon-many-clients/"><meta name="twitter:card" content="summary"><link rel="icon" href="/notes/favicon.svg?v=2" type="image/svg+xml"><script>
           {
             const trackParams = new URLSearchParams(location.search);
             if (trackParams.get('notrack') === 'always') localStorage.setItem('umami.disabled', '1');
@@ -20,7 +20,7 @@
           }
         </script><script defer src="https://cloud.umami.is/script.js" data-website-id="d5b0d909-ad05-43a6-aea8-11343f3ec261" data-before-send="umamiBeforeSend" onload="umamiIdentifyInApp()" data-performance="true" data-domains="albangk.com"></script><link rel="stylesheet" href="/notes/_astro/NotesLayout.CppGz-JJ.css"></head><body class="resume-page"><a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="site-header"><a class="brand" href="/" aria-label="권병준 이력서로 이동"><span class="brand-mark">FE</span><span>권병준 <small>FRONTEND DEVELOPER</small></span></a><div class="resume-actions"><a href="/" data-umami-event="notes-to-profile">이력서 <span aria-hidden="true">&nearr;</span></a><a class="resume-notes" href="/notes/">Notes</a><button type="button" data-search-open hidden data-umami-event="notes-search-open">검색</button></div></header><main id="main" class="resume-shell"><nav class="resume-toc" aria-label="글 목차"><span class="eyebrow">Paseo로 보는 에이전트 오케스트레이터 / 01-08</span><div><a href="#한-줄-결론">한 줄 결론</a><a href="#쉽게-보기">쉽게 보기</a><a href="#왜-daemon이-따로-있어야-하나">왜 daemon이 따로 있어야 하나</a><a href="#클라이언트가-daemon에-붙는-방법">클라이언트가 daemon에 붙는 방법</a><a href="#연재-지도">연재 지도</a><a href="#새-용어">새 용어</a><a href="#deeper">더 깊이</a><a href="#다음-편">다음 편</a></div></nav><article class="resume-document"><div class="resume-intro"><span class="eyebrow">NOTES / 01 / 2026.10.29</span><h1 class="note-title" data-pagefind-meta="title[data-title]" data-title="daemon 하나와 클라이언트 여럿">daemon 하나와 클라이언트 여럿<span>.</span></h1></div><script>document.documentElement.classList.add('diagrams-pending');</script><div class="note-body" data-pagefind-body>
 <h2 id="한-줄-결론">한 줄 결론</h2>
-<p>Paseo는 내 컴퓨터에서 계속 도는 daemon 하나가 작업을 관리하는 에이전트 오케스트레이터다. Paseo에서는 daemon이 에이전트, 터미널, 워크스페이스를 모두 맡고, 데스크톱 앱, 모바일 앱, CLI는 WebSocket으로 daemon에 붙어 상태를 보여 주고 명령을 전하는 클라이언트다.</p>
+<p>Paseo는 내 컴퓨터에서 계속 도는 daemon 하나가 작업을 관리하는 에이전트 오케스트레이터다. Paseo에서는 daemon이 에이전트, 터미널, 워크스페이스를 모두 맡고, 데스크톱 앱, 모바일 앱, CLI는 WebSocket으로 daemon에 연결해 상태를 보여 주고 명령을 전하는 클라이언트다.</p>
 <h2 id="쉽게-보기">쉽게 보기</h2>
 <p>맥에서 Claude Code 에이전트에게 일을 맡겨 두고 나왔다고 하자. 지하철에서 휴대폰으로 진행 상황을 보다가, 에이전트가 파일을 지워도 되는지 묻길래 승인 버튼을 누른다. 이때 각 부분이 맡는 일은 이렇다.</p>
 <pre class="mermaid-source">flowchart TB
@@ -49,13 +49,13 @@
 <p>에이전트 CLI 하나만 쓸 때는 터미널 창이 곧 에이전트다. 창을 닫으면 에이전트도 끝난다. 오케스트레이터는 이 관계를 끊어야 한다. 에이전트 여러 개를 동시에 돌리고, 그 에이전트들을 여러 기기에서 보고, 기기가 꺼졌다 켜져도 작업이 이어져야 하기 때문이다.</p>
 <p>그러려면 세 가지는 화면을 띄운 앱 밖에 있어야 한다.</p>
 <ul>
-<li><strong>에이전트 프로세스:</strong> 화면이 사라져도 살아 있어야 한다.</li>
-<li><strong>진행 기록:</strong> 나중에 붙은 기기도 지금까지의 대화를 받아 그릴 수 있어야 한다.</li>
+<li><strong>에이전트 프로세스:</strong> 화면이 사라져도 계속 실행돼야 한다.</li>
+<li><strong>진행 기록:</strong> 나중에 연결한 기기도 지금까지의 대화를 받아 그릴 수 있어야 한다.</li>
 <li><strong>작업 공간:</strong> 에이전트가 고치는 디렉터리와 브랜치를 누군가 만들고 정리해야 한다.</li>
 </ul>
 <p>Paseo는 이 셋을 daemon(<code>packages/server</code>) 한 프로세스에 모았다. daemon은 기본으로 <code>127.0.0.1:6767</code>에서 WebSocket 연결을 받는다(<a href="https://github.com/getpaseo/paseo/blob/v0.14.0-beta.1/docs/architecture.md#L493-L497">architecture.md</a>). 데스크톱 앱은 daemon을 직접 띄워 관리할 수도 있지만, 띄운 뒤에는 휴대폰과 똑같이 WebSocket 클라이언트로 붙는다(<a href="https://github.com/getpaseo/paseo/blob/v0.14.0-beta.1/docs/architecture.md#L202-L208">architecture.md</a>).</p>
 <h2 id="클라이언트가-daemon에-붙는-방법">클라이언트가 daemon에 붙는 방법</h2>
-<p>클라이언트가 같은 daemon에 붙는 방법은 여러 가지다. 앱 코드는 연결 하나를 아래 여섯 종류 중 하나로 표현한다(<a href="https://github.com/getpaseo/paseo/blob/v0.14.0-beta.1/packages/app/src/runtime/host-runtime.ts#L120-L126">host-runtime.ts</a>).</p>
+<p>클라이언트가 같은 daemon에 연결하는 방법은 여러 가지다. 앱 코드는 연결 하나를 아래 여섯 종류 중 하나로 표현한다(<a href="https://github.com/getpaseo/paseo/blob/v0.14.0-beta.1/packages/app/src/runtime/host-runtime.ts#L120-L126">host-runtime.ts</a>).</p>
 
 
 
@@ -85,7 +85,7 @@
 
 
 
-<table><thead><tr><th>종류</th><th>언제 쓰나</th></tr></thead><tbody><tr><td><code>directTcp</code></td><td>daemon 주소로 바로 붙을 때. 같은 컴퓨터면 <code>127.0.0.1:6767</code>, 다른 기기면 Tailscale 같은 사설망 주소</td></tr><tr><td><code>directSocket</code>, <code>directPipe</code></td><td>같은 컴퓨터 안에서 네트워크 포트 대신 OS의 프로세스 간 통신 파일로 붙을 때(macOS와 Linux는 socket, Windows는 pipe)</td></tr><tr><td><code>remoteSsh</code></td><td>데스크톱이나 CLI가 SSH 터널로 원격 서버의 daemon에 붙을 때</td></tr><tr><td><code>relay</code></td><td>휴대폰처럼 밖에 있는 기기가 중계 서버를 거쳐 붙을 때</td></tr><tr><td><code>routed</code></td><td>다른 daemon에 등록해 둔 호스트를 그 daemon을 거쳐 쓸 때</td></tr></tbody></table>
+<table><thead><tr><th>종류</th><th>언제 쓰나</th></tr></thead><tbody><tr><td><code>directTcp</code></td><td>daemon 주소로 바로 연결할 때. 같은 컴퓨터면 <code>127.0.0.1:6767</code>, 다른 기기면 Tailscale 같은 사설망 주소</td></tr><tr><td><code>directSocket</code>, <code>directPipe</code></td><td>같은 컴퓨터 안에서 네트워크 포트 대신 OS의 프로세스 간 통신 파일로 붙을 때(macOS와 Linux는 socket, Windows는 pipe)</td></tr><tr><td><code>remoteSsh</code></td><td>데스크톱이나 CLI가 SSH 터널로 원격 서버의 daemon에 연결할 때</td></tr><tr><td><code>relay</code></td><td>휴대폰처럼 밖에 있는 기기가 중계 서버를 거쳐 붙을 때</td></tr><tr><td><code>routed</code></td><td>다른 daemon에 등록해 둔 호스트를 그 daemon을 거쳐 쓸 때</td></tr></tbody></table>
 <p>연결 종류가 달라도 오가는 메시지 형식은 같다. 그래서 휴대폰의 연결이 relay에서 직접 연결로 바뀌어도 앱은 같은 방식으로 메시지를 주고받는다. 연결을 어떻게 고르고 바꾸는지는 6편, relay를 거칠 때 내용을 어떻게 지키는지는 7편에서 다룬다.</p>
 <h2 id="연재-지도">연재 지도</h2>
 
