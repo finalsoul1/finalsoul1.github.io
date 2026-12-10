@@ -1,0 +1,172 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f3efe5"><meta name="description" content="글꼴 CSS가 컸던 이유는 굵기를 400, 500, 600, 700, 800, 900 여섯 개로 나열해 요청했기 때문이다. Google Fonts는 이 두 글꼴을 굵기와 상관없이 같은 파일로 보내면서도 CSS 규칙은 굵기마다 따로 적어 준다. 굵기를 400..900 범위로 요청하자 받는 글꼴 파일과 화면은 그대로이고 CSS만 23KB로 줄었다. 로컬에서 이것만 바꿔 비교하면 홈의 FCP가 1.42초에서 0.86초로 줄었다."><title>글꼴 CSS 139KB는 같은 규칙을 여섯 번 반복한 것이었다 | 권병준 Notes</title><meta property="og:type" content="article"><meta property="og:site_name" content="권병준 Notes"><meta property="og:title" content="글꼴 CSS 139KB는 같은 규칙을 여섯 번 반복한 것이었다"><meta property="og:description" content="글꼴 CSS가 컸던 이유는 굵기를 400, 500, 600, 700, 800, 900 여섯 개로 나열해 요청했기 때문이다. Google Fonts는 이 두 글꼴을 굵기와 상관없이 같은 파일로 보내면서도 CSS 규칙은 굵기마다 따로 적어 준다. 굵기를 400..900 범위로 요청하자 받는 글꼴 파일과 화면은 그대로이고 CSS만 23KB로 줄었다. 로컬에서 이것만 바꿔 비교하면 홈의 FCP가 1.42초에서 0.86초로 줄었다."><meta property="og:locale" content="ko_KR"><meta property="og:url" content="https://finalsoul1.github.io/notes/notes-performance/02-font-css-diet/"><meta name="twitter:card" content="summary"><link rel="icon" href="/notes/favicon.svg?v=2" type="image/svg+xml"><script>
+          {
+            const trackParams = new URLSearchParams(location.search);
+            if (trackParams.get('notrack') === 'always') localStorage.setItem('umami.disabled', '1');
+            else if (trackParams.has('notrack')) sessionStorage.setItem('notrack', '1');
+            if (trackParams.has('track')) { localStorage.removeItem('umami.disabled'); sessionStorage.removeItem('notrack'); }
+          }
+          function umamiBeforeSend(type, payload) { return sessionStorage.getItem('notrack') ? false : payload; }
+          // Messenger links arrive with no referrer, so the in-app browser's UA token is the only hint of where a visit came from.
+          function umamiIdentifyInApp() {
+            const ua = navigator.userAgent;
+            const apps = [
+              ['kakaotalk', /KAKAOTALK/], ['naver', /NAVER\(inapp/], ['daum', /DaumApps/], ['band', /\bBAND\//],
+              ['line', /\bLine\//], ['threads', /Barcelona/], ['instagram', /Instagram/], ['facebook', /FBAN|FBAV|FB_IAB/],
+              ['linkedin', /LinkedInApp/], ['google-app', /\bGSA\//], ['wechat', /MicroMessenger/],
+            ];
+            let inapp = apps.find(([, re]) => re.test(ua))?.[0];
+            if (!inapp && (/; wv\)/.test(ua) || (/iPhone|iPad/.test(ua) && !/Safari\//.test(ua)))) inapp = 'webview-other';
+            if (inapp && window.umami) umami.identify({ inapp });
+          }
+        </script><script defer src="https://cloud.umami.is/script.js" data-website-id="d5b0d909-ad05-43a6-aea8-11343f3ec261" data-before-send="umamiBeforeSend" onload="umamiIdentifyInApp()" data-performance="true" data-domains="albangk.com"></script><link rel="stylesheet" href="/notes/_astro/NotesLayout.6FAhbYJR.css"></head><body class="resume-page"><a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="site-header"><a class="brand" href="/" aria-label="권병준 이력서로 이동"><span class="brand-mark">FE</span><span>권병준 <small>FRONTEND DEVELOPER</small></span></a><div class="resume-actions"><a href="/" data-umami-event="notes-to-profile">이력서 <span aria-hidden="true">&nearr;</span></a><a class="resume-notes" href="/notes/">Notes</a><button type="button" data-search-open hidden data-umami-event="notes-search-open">검색</button></div></header><main id="main" class="resume-shell"><nav class="resume-toc" aria-label="글 목차"><span class="eyebrow">느린 휴대폰으로 Notes 성능 재기 / 02-03</span><div><a href="#지난-편">지난 편</a><a href="#한-줄-결론">한 줄 결론</a><a href="#쉽게-보기">쉽게 보기</a><a href="#139kb의-내용">139KB의 내용</a><a href="#바꾼-것">바꾼 것</a><a href="#결과">결과</a><a href="#고르지-않은-방법">고르지 않은 방법</a><a href="#남은-것">남은 것</a><a href="#새-용어">새 용어</a><a href="#다음-편">다음 편</a></div></nav><article class="resume-document"><div class="resume-intro"><span class="eyebrow">NOTES / 02 / 2026.12.10</span><h1 class="note-title" data-pagefind-meta="title[data-title]" data-title="글꼴 CSS 139KB는 같은 규칙을 여섯 번 반복한 것이었다">글꼴 CSS 139KB는 같은 규칙을 여섯 번 반복한 것이었다<span>.</span></h1></div><div class="note-body" data-pagefind-body>
+<h2 id="지난-편">지난 편</h2>
+<p><a href="/notes/notes-performance/01-measure-on-a-slow-phone/">1편</a>에서 원문과 같은 조건으로 Notes를 쟀다. 예산을 넘지는 않았지만, 첫 화면이 뜨기 전에 받는 요청 중 Google Fonts의 글꼴 CSS가 139KB로 가장 컸다.</p>
+<h2 id="한-줄-결론">한 줄 결론</h2>
+<p>글꼴 CSS가 컸던 이유는 굵기를 400, 500, 600, 700, 800, 900 여섯 개로 나열해 요청했기 때문이다. Google Fonts는 이 두 글꼴을 굵기와 상관없이 같은 파일로 보내면서도 CSS 규칙은 굵기마다 따로 적어 준다. 굵기를 <code>400..900</code> 범위로 요청하자 받는 글꼴 파일과 화면은 그대로이고 CSS만 23KB로 줄었다. 로컬에서 이것만 바꿔 비교하면 홈의 FCP가 1.42초에서 0.86초로 줄었다.</p>
+<h2 id="쉽게-보기">쉽게 보기</h2>
+<p>브라우저는 CSS를 다 받기 전에는 화면을 그리지 않는다. 그래서 글꼴 CSS가 크면 글꼴 파일을 받기도 전에 첫 화면이 늦어진다.</p>
+<p>한글 글꼴은 글자 수가 많아서 파일 하나로 보내면 무겁다. Google Fonts는 한글 글꼴을 글자 범위별로 100개 넘는 조각으로 나누고, 페이지에 실제로 나온 글자가 든 조각만 받게 한다. 조각마다 “이 범위의 글자는 이 파일을 쓴다”는 <code>@font-face</code> 규칙이 하나씩 필요하다. CSS가 큰 것은 이 규칙이 많기 때문이다.</p>
+<h2 id="139kb의-내용">139KB의 내용</h2>
+<p>바꾸기 전 요청은 다음과 같았다.</p>
+<pre><code class="language-css">@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&#x26;family=DM+Sans:wght@400;500;600;700;800;900&#x26;family=Noto+Sans+KR:wght@400;500;600;700;800;900&#x26;display=swap');
+</code></pre>
+<p>이 요청으로 받은 CSS를 세어 보면 규칙은 760개였지만, 규칙이 가리키는 글꼴 파일은 130개뿐이었다. 대부분이 Noto Sans KR 조각 124개를 굵기 여섯 개만큼 반복한 규칙(744개)이었다.</p>
+<p>같은 파일을 여섯 번 가리킨 이유는 DM Sans와 Noto Sans KR이 가변 글꼴이기 때문이다. 가변 글꼴은 파일 하나에 여러 굵기를 담고 있어서, 400을 요청하든 900을 요청하든 같은 파일이 온다. CSS만 굵기마다 따로 적혀 있었다.</p>
+<h2 id="바꾼-것">바꾼 것</h2>
+<p>굵기를 하나씩 나열하는 대신 범위로 요청했다.</p>
+<pre><code class="language-css">@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&#x26;family=DM+Sans:wght@400..900&#x26;family=Noto+Sans+KR:wght@400..900&#x26;display=swap');
+</code></pre>
+<p>범위로 요청하면 조각마다 규칙이 하나만 오고, 그 규칙이 400부터 900까지 모든 굵기를 맡는다. 규칙은 130개로 줄었고 가리키는 파일 130개는 그대로다. DM Mono는 가변 글꼴이 아니라서 굵기 두 개를 그대로 나열했다.</p>
+<p>바꾸기 전후로 Notes 홈과 글 두 편을 데스크톱 화면으로 찍어 비교했고 픽셀 단위로 같았다. 받는 글꼴 파일이 같으니 화면이 바뀌지 않는 것이 맞다.</p>
+<h2 id="결과">결과</h2>
+<p>같은 빌드를 로컬 서버에 올리고 글꼴 요청만 바꿔 비교했다. 측정 조건은 1편과 같다.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Notes 홈</th><th>바꾸기 전</th><th>바꾼 뒤</th></tr></thead><tbody><tr><td>글꼴 CSS</td><td>139KB</td><td>23KB</td></tr><tr><td>FCP, LCP</td><td>1.42초</td><td>0.86초</td></tr><tr><td>전송량</td><td>499KB</td><td>384KB</td></tr></tbody></table>
+<p>이 사이트는 본문 글자가 LCP 요소라서 FCP가 줄어든 만큼 LCP도 같이 줄었다.</p>
+<h2 id="고르지-않은-방법">고르지 않은 방법</h2>
+<p>다른 글꼴로 바꾸는 안도 미리보기로 만들어 봤다. 영문과 한글을 한 글꼴로 통일하면 요청이 더 줄 수 있었지만, 미리보기를 보고 지금 글꼴을 유지하기로 했다. 글꼴 파일을 저장소에 두고 직접 보내는 안도 있었지만, 요청 주소 한 줄로 같은 효과를 얻었으니 관리할 파일을 늘리지 않았다.</p>
+<h2 id="남은-것">남은 것</h2>
+<p>글꼴 CSS는 사이트 CSS 파일 안의 <code>@import</code>로 불러온다. 그래서 브라우저는 사이트 CSS를 받은 뒤에야 글꼴 CSS를 요청한다. 두 요청이 차례로 이어지는 구조는 이번에 바꾸지 않았다.</p>
+<h2 id="새-용어">새 용어</h2>
+<ul>
+<li><strong><code>@font-face</code></strong>: 글꼴 이름과 굵기, 글꼴 파일 주소, 그 파일이 맡는 글자 범위를 적는 CSS 규칙.</li>
+<li><strong><code>unicode-range</code></strong>: <code>@font-face</code> 규칙이 맡는 글자 범위. 브라우저는 페이지에 나온 글자가 이 범위에 있을 때만 그 파일을 받는다.</li>
+<li><strong>가변 글꼴</strong>(variable font): 굵기 같은 속성을 파일 하나에 연속된 값으로 담은 글꼴. 굵기마다 파일이 따로 있지 않다.</li>
+<li><strong>렌더링 차단 리소스</strong>(render-blocking resource): 받을 때까지 브라우저가 화면 그리기를 미루는 파일. CSS가 대표적이다.</li>
+</ul>
+<details>
+<summary>측정 방법</summary>
+<ul>
+<li>규칙 수와 파일 수는 두 요청 주소로 받은 CSS에서 <code>@font-face</code>와 서로 다른 <code>url()</code>의 개수를 셌다. Google Fonts는 브라우저마다 다른 CSS를 주므로 휴대폰 Safari의 User-Agent로 받았다.</li>
+<li>139KB와 23KB는 측정 중 실제로 받은 압축 크기다. 압축하지 않은 크기는 578KB와 98KB였다.</li>
+<li>화면 비교는 같은 페이지를 두 요청 방식으로 찍은 스크린샷을 픽셀 단위로 비교했다.</li>
+</ul>
+</details>
+<h2 id="다음-편">다음 편</h2>
+<p><a href="/notes/notes-performance/03-diagrams-at-build-time/">3편</a>은 다이어그램 글이 받던 JavaScript 678KB를 없앤 과정을 다룬다. 방문자의 브라우저 대신 빌드할 때 다이어그램을 그린다.</p></div><nav class="note-pager" aria-label="이전 글과 다음 글"><a href="/notes/notes-performance/01-measure-on-a-slow-phone/" rel="prev"><span>&larr; 이전 편</span><strong>느린 휴대폰 조건으로 재 보니 다이어그램 글이 1.2MB였다</strong></a><a class="note-pager-next" href="/notes/notes-performance/03-diagrams-at-build-time/" rel="next"><span>다음 편 &rarr;</span><strong>다이어그램을 빌드할 때 그리자 JavaScript 678KB가 6KB가 됐다</strong></a></nav><a class="note-feed-link" href="/notes/">Notes 피드로 가기</a></article></main><footer class="footer small-footer"><div class="footer-bottom"><div class="footer-meta"><span>&copy; 2026 권병준 &middot; NOTES</span></div><a href="#main">BACK TO TOP &uarr;</a></div></footer><dialog class="notes-search" aria-labelledby="notes-search-label" data-search-dialog data-search-base="/notes/"><div class="notes-search-inner"><div class="notes-search-head"><label class="eyebrow" id="notes-search-label" for="notes-search-input">NOTES 검색</label><button type="button" data-search-close>닫기</button></div><input id="notes-search-input" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" data-search-input><p class="notes-search-status" aria-live="polite" data-search-status></p><ul class="notes-search-results" data-search-results></ul></div></dialog><script type="module">
+  // is:inline keeps Vite away from this import: the index only exists after astro build, and a
+  // Vite-processed script that Astro inlines leaves __VITE_PRELOAD__ undefined at runtime.
+  const maxResults = 10;
+
+  const openButton = document.querySelector('[data-search-open]');
+  const dialog = document.querySelector('[data-search-dialog]');
+  // Each public section has its own Pagefind index under its base path.
+  const searchBase = dialog?.dataset.searchBase ?? '/notes/';
+  const pagefindUrl = `${searchBase}pagefind/pagefind.js`;
+
+  if (openButton && dialog) {
+    const input = dialog.querySelector('[data-search-input]');
+    const status = dialog.querySelector('[data-search-status]');
+    const list = dialog.querySelector('[data-search-results]');
+    let pagefindPromise;
+
+    const loadPagefind = () => {
+      pagefindPromise ??= import(pagefindUrl).then(async (pagefind) => {
+        await pagefind.options({ baseUrl: searchBase });
+        return pagefind;
+      });
+      return pagefindPromise;
+    };
+
+    const render = (results) => {
+      list.replaceChildren(
+        ...results.map(({ url, excerpt, meta }) => {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = url;
+          const title = document.createElement('strong');
+          title.textContent = meta.title ?? url;
+          const text = document.createElement('p');
+          // Pagefind escapes the page text and only adds <mark> around matches.
+          text.innerHTML = excerpt;
+          link.append(title, text);
+          item.append(link);
+          return item;
+        }),
+      );
+    };
+
+    const search = async () => {
+      const term = input.value.trim();
+      let pagefind;
+      try {
+        pagefind = await loadPagefind();
+      } catch {
+        pagefindPromise = undefined;
+        status.textContent = '검색 기능을 불러오지 못했습니다.';
+        return;
+      }
+      const response = await pagefind.debouncedSearch(term, {}, 200);
+      // null means a newer keystroke replaced this search.
+      if (response === null) return;
+      if (!term) {
+        status.textContent = '';
+        render([]);
+        return;
+      }
+      const results = await Promise.all(response.results.slice(0, maxResults).map((result) => result.data()));
+      if (input.value.trim() !== term) return;
+      status.textContent = results.length === 0 ? '검색 결과가 없습니다.' : '';
+      render(results);
+    };
+
+    openButton.hidden = false;
+    openButton.addEventListener('click', () => {
+      dialog.showModal();
+      input.focus();
+      input.select();
+      loadPagefind().catch(() => {});
+    });
+    dialog.querySelector('[data-search-close]').addEventListener('click', () => dialog.close());
+    // Clicks on the backdrop land on the dialog itself; the inner wrapper covers the visible box.
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => openButton.focus());
+    input.addEventListener('input', search);
+  }
+</script></body></html>
