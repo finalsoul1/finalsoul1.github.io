@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400..900&family=Noto+Sans+KR:wght@400..900&display=swap');
 :root { --paper:#f3efe5; --ink:#171714; --orange:#ff6748; --lime:#e7ff62; --page:#dedbd1; --sheet:#fffefa; --sheet-border:#b7b3a8; --rule:#c9c5bc; --rule-light:#e0dcd3; --muted:#68665f; --orange-dark:#c64b30; --line:2px solid var(--ink); --mono:'DM Mono',monospace; --sans:'DM Sans','Noto Sans KR',sans-serif; }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; }
