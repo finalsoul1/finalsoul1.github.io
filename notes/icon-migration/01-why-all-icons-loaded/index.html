@@ -47,7 +47,7 @@
 
 
 
-<table><thead><tr><th>항목</th><th>값</th></tr></thead><tbody><tr><td>아이콘 청크 크기</td><td>132.6KB, gzip 22.2KB</td></tr><tr><td>이 청크를 첫 로드에 받는 화면</td><td>299개 중 268개</td></tr><tr><td>화면 진입 JS에서 차지하는 비중</td><td>중앙값 15.4%</td></tr></tbody></table>
+<table><thead><tr><th>항목</th><th>값</th></tr></thead><tbody><tr><td>아이콘 청크 크기</td><td>132.6KB, gzip 22.2KB</td></tr><tr><td>이 청크를 첫 로드에 받는 화면</td><td>수백 개 화면 중 약 90%</td></tr><tr><td>화면 진입 JS에서 차지하는 비중</td><td>중앙값 15.4%</td></tr></tbody></table>
 <p>한 화면이 실제로 쓰는 아이콘은 많아야 10~20개다. 그런데도 거의 모든 화면이 198개를 받고 있었고, 어떤 화면에서는 아이콘 청크가 그 화면의 코드보다 컸다.</p>
 <h2 id="왜-트리-셰이킹이-안-됐나">왜 트리 셰이킹이 안 됐나</h2>
 <p>트리 셰이킹은 번들러가 import와 export를 정적으로 따라가서 쓰이지 않는 export를 결과물에서 빼는 일이다. 코드를 실행하지 않고 판단하므로, 소스만 보고 “이 모듈은 안 쓰인다”고 말할 수 있어야 뺄 수 있다.</p>
@@ -70,7 +70,7 @@ export const Icon = &#x3C;T extends IconName>({ name, variant, className, ...pro
 </code></pre>
 <p>번들러가 보기에 <code>iconMap</code>은 SVG 198개를 모두 참조하는 객체 하나다. <code>Icon</code>은 이 객체를 실행 시점에 정해지는 키(<code>name</code>, <code>variant</code>)로 읽는다. 어떤 키가 들어올지는 실행해 봐야 알기 때문에 번들러는 198개를 모두 남긴다. webpack, Turbopack, Rollup 모두 같다.</p>
 <p>설정 문제도 아니었다. DS의 <code>package.json</code>은 이미 CSS 파일만 <code>sideEffects</code>에 적어, 나머지는 부수효과가 없다고 선언해 두었다. 트리 셰이킹이 안 된 원인은 코드 구조였다.</p>
-<p>이 비용이 특정 화면에 그치지 않고 모든 화면에 생긴 이유도 구조에 있다. DS의 Input, Chip, Button 같은 기본 컴포넌트 69개가 내부에서 <code>Icon</code>을 쓰고 있었다. 그래서 앱이 Input 하나만 import해도 198개가 함께 번들에 들어갔다.</p>
+<p>이 비용이 특정 화면에 그치지 않고 모든 화면에 생긴 이유도 구조에 있다. DS의 Input, Chip, Button 같은 기본 컴포넌트 수십 개가 내부에서 <code>Icon</code>을 쓰고 있었다. 그래서 앱이 Input 하나만 import해도 198개가 함께 번들에 들어갔다.</p>
 <h2 id="고른-방법과-버린-방법">고른 방법과 버린 방법</h2>
 
 
@@ -154,8 +154,8 @@ export const Icon = &#x3C;T extends IconName>({ name, variant, className, ...pro
 <pre><code class="language-tsx">&#x3C;Icon name="clock" variant="default" /> // TS2322: clock에는 default가 없다
 </code></pre>
 <p>문제는 이름을 변수로 넘기는 세 곳이었다. 이 세 곳은 <code>as any</code>나 <code>as never</code>로 타입 검사를 건너뛰고 있었다.</p>
-<pre><code class="language-tsx">// 주문 유형 목록 상수에 이름과 variant를 문자열로 담고, 렌더할 때 캐스팅
-{ key: 'afterMarketSingle', iconName: 'clock', iconVariant: 'outlined' }
+<pre><code class="language-tsx">// 목록 상수에 이름과 variant를 문자열로 담고, 렌더할 때 캐스팅
+{ key: 'exampleItem', iconName: 'clock', iconVariant: 'outlined' }
 &#x3C;Icon name={item.iconName} variant={(item.iconVariant ?? 'default') as never} />
 </code></pre>
 <p>처음에는 판별 유니온으로 이름과 variant를 한 쌍으로 묶어 보려 했다.</p>
@@ -165,15 +165,15 @@ export const Icon = &#x3C;T extends IconName>({ name, variant, className, ...pro
 </code></pre>
 <p>이 타입은 상수를 정의하는 코드에서는 잘 동작했다. 하지만 렌더하는 코드에서 깨졌다. <code>IconProps&#x3C;T></code>의 <code>variant</code>는 <code>keyof IconMapType[T]</code>인데, <code>T</code>가 유니온이면 <code>keyof</code>는 각 멤버 키의 교집합이 된다. 아이콘마다 variant 이름이 다르니 교집합은 <code>never</code>다. 구조 분해, 스프레드, 제네릭 함수 중 어느 모양으로 써도 캐스팅 없이는 렌더할 수 없었다.</p>
 <p>그래서 이름과 variant를 문자열로 넘기지 않고, 둘이 리터럴로 확정되는 상수 정의 자리에서 아이콘 엘리먼트를 만들어 두게 바꿨다.</p>
-<pre><code class="language-tsx">interface OrderTypeItem {
-  key: OrderTypeKey
+<pre><code class="language-tsx">interface ListItem {
+  key: ListItemKey
   icon: ReactNode
 }
 
-{ key: 'afterMarketSingle', icon: &#x3C;Icon name="clock" variant="outlined" className="size-24" /> }
+{ key: 'exampleItem', icon: &#x3C;Icon name="clock" variant="outlined" className="size-24" /> }
 </code></pre>
 <p>렌더 코드에서 아이콘을 그리던 콜백과 훅 파라미터가 통째로 사라졌다. 그리고 숨어 있던 버그가 하나 드러났다. <code>clock</code>에는 <code>default</code> variant가 없다. 그런데 <code>iconVariant</code>가 비어 있으면 기존 코드의 <code>?? 'default'</code> 폴백이 바로 그 <code>default</code>를 넘기게 돼 있었다. <code>as never</code> 때문에 타입 에러가 나지 않았다.</p>
-<p>나머지 한 곳은 props가 <code>icon?: string</code>이라 <code>as any</code>로 넘기던 OCR 결과 카드였다. 호출부가 실제로 넘기는 값은 두 개뿐이어서 <code>'lock' | 'eye'</code>로 좁혔다. <code>Extract&#x3C;IconName, 'lock' | 'eye'></code>는 쓰지 않았다. <code>iconMap</code>에서 엔트리가 사라지면 이 타입은 에러 없이 좁아져서 의도한 타입 검사가 작동하지 않기 때문이다.</p>
+<p>나머지 한 곳은 props가 <code>icon?: string</code>이라 <code>as any</code>로 넘기던 카드 컴포넌트였다. 호출부가 실제로 넘기는 값은 두 개뿐이어서 <code>'lock' | 'eye'</code>로 좁혔다. <code>Extract&#x3C;IconName, 'lock' | 'eye'></code>는 쓰지 않았다. <code>iconMap</code>에서 엔트리가 사라지면 이 타입은 에러 없이 좁아져서 의도한 타입 검사가 작동하지 않기 때문이다.</p>
 <p>일부러 <code>"clockk"</code>나 없는 variant를 넣어 컴파일 에러가 나는지 확인했고, 화면은 바뀌기 전과 후를 같은 경로로 캡처해 픽셀을 비교했다. 아이콘 영역은 완전히 같았다.</p>
 <p>1단계를 마친 날, 앞에서 말한 “지울 수 없는 옛 API” 제약이 생겼다. 엔트리를 하나씩 지우는 계획은 접었지만, 캐스팅을 없앤 덕분에 뒤에 나오는 codemod와 lint 규칙을 타입이 정확한 코드에 적용할 수 있었다.</p>
 <h2 id="다음-편">다음 편</h2>
